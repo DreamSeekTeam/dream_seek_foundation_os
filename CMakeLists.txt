@@ -2,21 +2,34 @@
 cmake_minimum_required(VERSION 3.22.1)
 
 #####################################################################
-# dream_seek_foundation_os（os）：内核 API 后端（FreeRTOS）
-# 依赖规则（adapter 设计 4.2 节）：只依赖 pubif 契约与所选 OS 的内核 API，
-# 不认识任何芯片。组件名 os（目录名）。
-# freertos/include 提供 <ds/ds_os_kernel.h>（经 <ds/ds_kernel.h> 末尾引入）。
-# 当前仅提供 FreeRTOS 后端；接入其它 OS 时按后端各自注册组件目录。
+# os（内核 API 后端）: 跨芯片共享仓, 不含任何芯片相关的内容。
+#
+# 实现契约层定义的内核 API。后端按 OS 分目录（freertos/、zephyr/ ...）,
+# 后端只调用对应 OS 的公开内核 API。具体这个 OS 内核由哪个芯片 SDK 组件
+# 提供, 是芯片侧的事——os 仓只链接抽象目标 os_kernel（由 chip 仓定义),
+# 不出现任何芯片 SDK 的组件名。
+#
+# 与 702 NSS32 一致: 模块是 OBJECT 库, 只链接下层的依赖。
 #####################################################################
-idf_component_register(
-    SRCS "freertos/ds_thread.c"
-         "freertos/ds_sem.c"
-         "freertos/ds_mutex.c"
-         "freertos/ds_msgq.c"
-         "freertos/ds_timer.c"
-         "freertos/ds_heap.c"
-         "freertos/ds_time.c"
-         "freertos/ds_irq.c"
-    INCLUDE_DIRS "freertos/include"
-    REQUIRES pubif freertos heap esp_timer esp_hw_support
+
+add_library(os OBJECT)
+target_sources(os PRIVATE
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_thread.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_sem.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_mutex.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_msgq.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_timer.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_heap.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_time.c
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_irq.c
+)
+# 公开头目录（后端注入头 <ds/ds_os_kernel.h>）
+target_include_directories(os PUBLIC
+    ${CMAKE_CURRENT_LIST_DIR}/freertos/include
+)
+# 依赖: pubif 契约（下层模块）+ 所选 OS 的内核接口（抽象目标 os_kernel,
+# 由 chip 仓定义为本芯片 SDK 里提供该 OS 内核的组件）。
+target_link_libraries(os PUBLIC
+    pubif
+    os_kernel
 )
