@@ -86,21 +86,42 @@ struct ds_timer {
 };
 
 /**
- * @brief 毫秒换算为节拍
+ * @brief 毫秒向上取整为节拍
  * @details
- *     永久等待换算为 portMAX_DELAY；不足一个节拍的时长取一个节拍，保证有限等待总会到期。
+ *     不足一个节拍的时长取一个节拍；用 64 位运算，长时间（数小时）不溢出。
+ * @param [in] ms 毫秒数，不为 DS_NO_WAIT
+ * @return [TickType_t] 节拍数
+ */
+static inline TickType_t ds_os_ticks_ceil(uint32_t ms)
+{
+    uint64_t ticks = ((uint64_t)ms * (uint64_t)configTICK_RATE_HZ + 999U) / 1000U;
+
+    return (ticks >= (uint64_t)portMAX_DELAY) ? (TickType_t)(portMAX_DELAY - 1)
+                                              : (TickType_t)ticks;
+}
+
+/**
+ * @brief 延迟与超时用的节拍数
+ * @details
+ *     保证“不短于指定时长”：SDK 的 n 个节拍延迟实际只睡 n-1 到 n 个节拍
+ *     （调用点可能紧邻一个节拍边界），所以向上取整后再加一个节拍，实际时长落在
+ *     [ms, ms + 一个节拍] 内，超时不会提前到期。
+ *     永久等待换算为 portMAX_DELAY；不等待（DS_NO_WAIT）为 0，只探测不阻塞。
  * @param [in] ms 毫秒数
  * @return [TickType_t] 节拍数
  */
 static inline TickType_t ds_os_ticks(ds_timeout_t ms)
 {
-    TickType_t ticks;
-
     if (ms == DS_WAIT_FOREVER) {
         return portMAX_DELAY;
     }
-    ticks = pdMS_TO_TICKS(ms);
-    return (ticks == 0) ? 1 : ticks;
+    if (ms == DS_NO_WAIT) {
+        return 0;
+    }
+    if (ds_os_ticks_ceil(ms) >= (TickType_t)(portMAX_DELAY - 1)) {
+        return (TickType_t)(portMAX_DELAY - 1);
+    }
+    return (TickType_t)(ds_os_ticks_ceil(ms) + 1U);
 }
 
 /* 静态定义线程栈：bytes 为字节数，按 FreeRTOS 的对齐要求对齐 */

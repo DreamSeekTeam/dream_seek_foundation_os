@@ -86,7 +86,8 @@ int ds_timer_start(struct ds_timer *timer, ds_timeout_t period_ms, bool reload)
     }
     handle = (TimerHandle_t)&timer->impl;
     timer->reload = reload;
-    if (xTimerChangePeriod(handle, ds_os_ticks(period_ms), portMAX_DELAY) != pdPASS) {
+    /* 周期按节拍精确对齐（向上取整）：定时器的周期没有延迟那样的边界误差 */
+    if (xTimerChangePeriod(handle, ds_os_ticks_ceil(period_ms), portMAX_DELAY) != pdPASS) {
         return -EIO;
     }
     return xTimerStart(handle, portMAX_DELAY) == pdPASS ? 0 : -EIO;
