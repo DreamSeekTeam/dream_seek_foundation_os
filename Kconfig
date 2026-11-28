@@ -1,7 +1,12 @@
 # dream_seek_foundation_os（os）Kconfig
 menu "DreamSeek os"
 
-    # 内核 API 参数（线程/队列的默认规格）随一致性测试与上层消费逐步补充；
-    # 静态分配硬性要求已在 ds/kernel_os.h 以编译期断言固化。
+    config DS_OS_THREAD_REGISTRY_SIZE
+        int "Thread registry size"
+        default 16
+        range 1 255
+        help
+            经 ds_thread_start() 启动的线程登记表的条目数，即内核 API 可同时运行的线程上限；
+            ds_current_thread() 依据登记表反查当前线程。登记表满时 ds_thread_start() 返回 -ENOMEM。
 
 endmenu

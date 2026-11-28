@@ -1,27 +1,54 @@
 /**
  * @file ds_timer.c
- * @brief 软定时器 Core 原语（FreeRTOS 后端，静态创建）
- * @author wangyan (18501916597@163.com)
+ * @brief 软定时器内核 API 的 FreeRTOS 实现
+ * @author wangyan (wangyan@lockin.com)
  * @date 2026-11-28
  *
  * @copyright Copyright (C) 2026 DreamSeek All Rights Reserved.
  *
- * 回调运行于 FreeRTOS 定时器服务任务（禁止阻塞动作）。
- * FreeRTOS 回调签名（TimerHandle_t）与契约（arg）不同，经三段跳板转发。
+ * @details
+ *     定时器对象经 DS_TIMER_DEFINE 静态定义，由 xTimerCreateStatic() 创建。
+ *     FreeRTOS 的回调签名与契约不同，经跳板函数转发；本版内核没有切换单次与周期的公开接口，
+ *     定时器一律按周期创建，单次定时在回调返回后由跳板自行停止。
+ *     回调运行于定时器服务任务，只允许非阻塞调用。
  */
-#include <ds/kernel.h>
-#include <ds/errno.h>
+#include <stddef.h>
 
-/** 三段跳板：FreeRTOS 回调 -> 契约回调（arg 存于句柄结构） */
-static void ds_timer_trampoline(TimerHandle_t handle)
+#include <ds/ds_kernel.h>
+
+/**
+ * @brief 定时器跳板
+ * @details
+ *     把 FreeRTOS 的到期通知转成契约回调；单次定时在回调返回后停止（在定时器服务任务内，
+ *     不等待）。
+ * @param [in] handle FreeRTOS 定时器句柄
+ * @return [void] 无返回值
+ */
+static void ds_os_timer_trampoline(TimerHandle_t handle)
 {
-    struct ds_timer *timer = (struct ds_timer *)pvTimerGetTimerID(handle);
+    struct ds_timer *timer = pvTimerGetTimerID(handle);
 
-    if (timer != NULL && timer->cb != NULL) {
-        timer->cb(timer->arg);
+    if (timer == NULL || timer->cb == NULL) {
+        return;
+    }
+    timer->cb(timer->arg);
+    if (!timer->reload) {
+        (void)xTimerStop(handle, 0);
     }
 }
 
+/**
+ * @brief 初始化软定时器
+ * @details
+ *     创建按周期重复、尚未启动的定时器；周期在 ds_timer_start() 时指定。
+ * @param [in] timer 定时器句柄
+ * @param [in] cb 回调函数
+ * @param [in] arg 回调参数
+ * @return [int] 初始化结果
+ *  @retval [0] 成功
+ *  @retval [-EINVAL] 参数非法
+ *  @retval [-ENOMEM] 创建失败
+ */
 int ds_timer_init(struct ds_timer *timer, ds_timer_cb_t cb, void *arg)
 {
     TimerHandle_t handle;
@@ -31,41 +58,54 @@ int ds_timer_init(struct ds_timer *timer, ds_timer_cb_t cb, void *arg)
     }
     timer->cb = cb;
     timer->arg = arg;
-    /* 周期在 start 时确定；此处以 1ms 占位创建（start 经 xTimerChangePeriod 调整），
-     * timer_id 存句柄指针供跳板反查 */
-    handle = xTimerCreateStatic("ds_timer", pdMS_TO_TICKS(1), pdTRUE,
-                                (void *)timer, ds_timer_trampoline,
+    timer->reload = true;
+    /* 周期先取一个节拍占位；timer id 存句柄指针，供跳板反查 */
+    handle = xTimerCreateStatic("ds_timer", 1, pdTRUE, (void *)timer, ds_os_timer_trampoline,
                                 &timer->impl);
     return handle != NULL ? 0 : -ENOMEM;
 }
 
-int ds_timer_start(struct ds_timer *timer, ds_timeout_t period_ms,
-                   bool reload)
+/**
+ * @brief 启动软定时器
+ * @details
+ *     设定周期与单次或周期模式后启动定时器，首次到期时刻为当前时间加周期。
+ * @param [in] timer 定时器句柄
+ * @param [in] period_ms 周期时长，不可为 DS_NO_WAIT
+ * @param [in] reload 是否周期重复
+ * @return [int] 启动结果
+ *  @retval [0] 成功
+ *  @retval [-EINVAL] 参数非法
+ *  @retval [-EIO] 定时器服务不可用
+ */
+int ds_timer_start(struct ds_timer *timer, ds_timeout_t period_ms, bool reload)
 {
-    TickType_t ticks;
+    TimerHandle_t handle;
 
     if (timer == NULL || period_ms == DS_NO_WAIT) {
         return -EINVAL;
     }
-    ticks = pdMS_TO_TICKS(period_ms);
-    if (ticks == 0) {
-        ticks = 1;
-    }
-    if (xTimerChangePeriod((TimerHandle_t)&timer->impl, ticks,
-                           portMAX_DELAY) != pdPASS) {
+    handle = (TimerHandle_t)&timer->impl;
+    timer->reload = reload;
+    if (xTimerChangePeriod(handle, ds_os_ticks(period_ms), portMAX_DELAY) != pdPASS) {
         return -EIO;
     }
-    return xTimerStart((TimerHandle_t)&timer->impl, portMAX_DELAY) == pdPASS
-               ? 0
-               : -EIO;
+    return xTimerStart(handle, portMAX_DELAY) == pdPASS ? 0 : -EIO;
 }
 
+/**
+ * @brief 停止软定时器
+ * @details
+ *     停止后不再到期。
+ * @param [in] timer 定时器句柄
+ * @return [int] 停止结果
+ *  @retval [0] 成功
+ *  @retval [-EINVAL] 句柄为空
+ *  @retval [-EIO] 定时器服务不可用
+ */
 int ds_timer_stop(struct ds_timer *timer)
 {
     if (timer == NULL) {
         return -EINVAL;
     }
-    return xTimerStop((TimerHandle_t)&timer->impl, portMAX_DELAY) == pdPASS
-               ? 0
-               : -EIO;
+    return xTimerStop((TimerHandle_t)&timer->impl, portMAX_DELAY) == pdPASS ? 0 : -EIO;
 }
