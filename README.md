@@ -23,12 +23,20 @@ os/
 ├── freertos/                      # FreeRTOS 后端（已实现）
 │   ├── include/ds/ds_os_kernel.h  # 后端注入：句柄布局、静态定义宏、优先级映射
 │   ├── ds_thread.c  ds_sem.c  ds_mutex.c  ds_msgq.c  ds_timer.c
-│   ├── ds_heap.c  ds_time.c  ds_irq.c
+│   ├── ds_heap.c  ds_time.c
 ├── generic/                       # 扩展对象的唯一实现（事件、条件变量、工作队列等，待实现）
 ├── tests/                         # 内核 API 一致性测试（待实现）
 ├── CMakeLists.txt                 # 组件注册
 └── Kconfig                        # 线程登记表大小
 ```
+
+## 跨芯片说明
+
+本仓是跨芯片共享仓，只用 FreeRTOS 标准 API 与无前缀的标准内核头引用
+（`#include "FreeRTOS.h"`）。**CPU/移植层相关的原语不在本仓实现**：
+临界区（`ds_irq_lock/unlock`）、中断上下文判断（`ds_is_in_isr`）、CPU 循环计数
+（`ds_cycle_get`）由 chip 仓提供（本仓需要时调用契约函数）。
+所选 OS 内核由抽象目标 `os_kernel`（chip 仓定义）提供，本仓不出现任何芯片 SDK 组件名。
 
 ## FreeRTOS 后端要点
 

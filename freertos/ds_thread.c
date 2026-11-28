@@ -18,8 +18,6 @@
 /* 线程登记表：登记经 ds_thread_start() 启动的线程 */
 static struct ds_thread *s_thread_registry[CONFIG_DS_OS_THREAD_REGISTRY_SIZE];
 
-/* 登记表的访问锁 */
-static portMUX_TYPE s_registry_mux = portMUX_INITIALIZER_UNLOCKED;
 
 /**
  * @brief 把线程登记进登记表
@@ -34,7 +32,7 @@ static int ds_os_thread_register(struct ds_thread *thread)
 {
     int ret = -ENOMEM;
 
-    taskENTER_CRITICAL(&s_registry_mux);
+    ds_irq_key_t key = ds_irq_lock();
     for (size_t i = 0; i < CONFIG_DS_OS_THREAD_REGISTRY_SIZE; i++) {
         if (s_thread_registry[i] == NULL) {
             s_thread_registry[i] = thread;
@@ -42,7 +40,7 @@ static int ds_os_thread_register(struct ds_thread *thread)
             break;
         }
     }
-    taskEXIT_CRITICAL(&s_registry_mux);
+    ds_irq_unlock(key);
     return ret;
 }
 
@@ -55,14 +53,14 @@ static int ds_os_thread_register(struct ds_thread *thread)
  */
 static void ds_os_thread_unregister(struct ds_thread *thread)
 {
-    taskENTER_CRITICAL(&s_registry_mux);
+    ds_irq_key_t key = ds_irq_lock();
     for (size_t i = 0; i < CONFIG_DS_OS_THREAD_REGISTRY_SIZE; i++) {
         if (s_thread_registry[i] == thread) {
             s_thread_registry[i] = NULL;
             break;
         }
     }
-    taskEXIT_CRITICAL(&s_registry_mux);
+    ds_irq_unlock(key);
 }
 
 /**
@@ -147,13 +145,13 @@ struct ds_thread *ds_current_thread(void)
     TaskHandle_t current = xTaskGetCurrentTaskHandle();
     struct ds_thread *found = NULL;
 
-    taskENTER_CRITICAL(&s_registry_mux);
+    ds_irq_key_t key = ds_irq_lock();
     for (size_t i = 0; i < CONFIG_DS_OS_THREAD_REGISTRY_SIZE; i++) {
         if (s_thread_registry[i] != NULL && s_thread_registry[i]->handle == current) {
             found = s_thread_registry[i];
             break;
         }
     }
-    taskEXIT_CRITICAL(&s_registry_mux);
+    ds_irq_unlock(key);
     return found;
 }

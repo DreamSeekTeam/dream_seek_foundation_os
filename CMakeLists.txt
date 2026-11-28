@@ -9,7 +9,7 @@ cmake_minimum_required(VERSION 3.22.1)
 # 提供, 是芯片侧的事——os 仓只链接抽象目标 os_kernel（由 chip 仓定义),
 # 不出现任何芯片 SDK 的组件名。
 #
-# 与 702 NSS32 一致: 模块是 OBJECT 库, 只链接下层的依赖。
+# 模块是 OBJECT 库, 只链接下层的依赖。
 #####################################################################
 
 add_library(os OBJECT)
@@ -21,7 +21,6 @@ target_sources(os PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_timer.c
     ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_heap.c
     ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_time.c
-    ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_irq.c
 )
 # 公开头目录（后端注入头 <ds/ds_os_kernel.h>）
 target_include_directories(os PUBLIC

@@ -7,36 +7,22 @@
  * @copyright Copyright (C) 2026 DreamSeek All Rights Reserved.
  *
  * @details
- *     毫秒时间取自 SDK 的高精度系统定时器，循环计数取自硬件循环计数器。
+ *     毫秒时间由 FreeRTOS 的节拍计数换算（标准 API, 跨芯片通用）。
+ *     CPU 循环计数 ds_cycle_get() 与芯片相关, 由 chip 层实现, 不在本文件。
  */
-#include <esp_cpu.h>
-#include <esp_timer.h>
-
 #include <ds/ds_kernel.h>
-
-/* 微秒换算为毫秒的除数 */
-#define DS_OS_US_PER_MS 1000LL
 
 /**
  * @brief 取系统启动以来的毫秒数
  * @details
+ *     由 FreeRTOS 的节拍计数换算（xTaskGetTickCount, 标准 API, 跨芯片通用）。
  *     自内核启动起单调递增，可用于超时计算与耗时统计；可在中断里调用。
+ *     精度为一个系统节拍（1000Hz 时 1 毫秒）。
  * @return [uint64_t] 启动以来的毫秒数
  */
 uint64_t ds_uptime_get(void)
 {
-    return (uint64_t)(esp_timer_get_time() / DS_OS_US_PER_MS);
-}
-
-/**
- * @brief 取 CPU 循环计数
- * @details
- *     返回硬件循环计数器的当前值，32 位宽度会回绕，只可比较差值；可在中断里调用。
- * @return [uint32_t] 当前循环计数
- */
-uint32_t ds_cycle_get(void)
-{
-    return (uint32_t)esp_cpu_get_cycle_count();
+    return ((uint64_t)xTaskGetTickCount() * 1000ULL) / (uint64_t)configTICK_RATE_HZ;
 }
 
 /**

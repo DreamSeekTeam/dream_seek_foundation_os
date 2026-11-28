@@ -60,7 +60,7 @@ int ds_msgq_put(struct ds_msgq *msgq, const void *msg, ds_timeout_t timeout)
     if (msgq == NULL || msg == NULL) {
         return -EINVAL;
     }
-    if (xPortInIsrContext()) {
+    if (ds_is_in_isr()) {
         if (timeout != DS_NO_WAIT) {
             return -EINVAL;
         }

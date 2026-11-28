@@ -26,11 +26,16 @@
 
 #include <ds/ds_kernel.h>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/queue.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
-#include <freertos/timers.h>
+/* FreeRTOS 内核头用**无前缀的标准形式**（FreeRTOS 官方布局）:
+ * 标准 FreeRTOS 的头文件直接在移植的 include 目录下, 本就如此引用;
+ * ESP-IDF 把内核头放在 .../include/freertos/ 子目录（命名空间隔离）,
+ * 由芯片侧（chip 仓的 os_kernel 目标）把该子目录加入 include 路径,
+ * 使无前缀形式同样可用。这样本头在两种布局下都能编译, 与芯片无关。 */
+#include "FreeRTOS.h"
+#include "queue.h"
+#include "semphr.h"
+#include "task.h"
+#include "timers.h"
 
 /* SDK 硬性要求：对象一律静态创建 */
 _Static_assert(configSUPPORT_STATIC_ALLOCATION == 1,

@@ -57,7 +57,7 @@ int ds_sem_give(struct ds_sem *sem)
     if (sem == NULL) {
         return -EINVAL;
     }
-    if (xPortInIsrContext()) {
+    if (ds_is_in_isr()) {
         if (xSemaphoreGiveFromISR((SemaphoreHandle_t)&sem->impl, &higher_woken) != pdTRUE) {
             return -EIO;
         }
