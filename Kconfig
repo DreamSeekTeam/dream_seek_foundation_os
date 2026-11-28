@@ -1,0 +1,7 @@
+# dream_seek_foundation_os（os）Kconfig
+menu "DreamSeek os"
+
+    # 内核 API 参数（线程/队列的默认规格）随一致性测试与上层消费逐步补充；
+    # 静态分配硬性要求已在 ds/kernel_os.h 以编译期断言固化。
+
+endmenu
