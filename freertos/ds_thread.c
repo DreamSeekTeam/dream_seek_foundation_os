@@ -121,17 +121,22 @@ int ds_thread_sleep(ds_timeout_t ms)
 /**
  * @brief 设置线程名
  * @details
- *     FreeRTOS 没有运行期改名的接口，线程名在创建时给出，本后端不支持该能力。
+ *     更新契约记录的诊断名。FreeRTOS 没有运行期改内核任务名的接口，这里更新的是契约层
+ *     用于诊断显示的名字（ds_current_thread 反查、线程列表等场景使用），不修改内核任务名。
+ *     名字字符串须长期有效（契约按指针记录，不拷贝）。
  * @param [in] thread 线程句柄
  * @param [in] name 线程名
  * @return [int] 设置结果
- *  @retval [-ENOTSUP] 后端不支持运行期改名
+ *  @retval [0] 成功
+ *  @retval [-EINVAL] 句柄为空或名字为空
  */
 int ds_thread_name_set(struct ds_thread *thread, const char *name)
 {
-    (void)thread;
-    (void)name;
-    return -ENOTSUP;
+    if (thread == NULL || name == NULL) {
+        return -EINVAL;
+    }
+    thread->name = name;
+    return 0;
 }
 
 /**
