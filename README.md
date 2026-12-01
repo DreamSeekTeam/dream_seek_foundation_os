@@ -24,7 +24,9 @@ os/
 │   ├── include/ds/ds_os_kernel.h  # 后端注入：句柄布局、静态定义宏、优先级映射
 │   ├── ds_thread.c  ds_sem.c  ds_mutex.c  ds_msgq.c  ds_timer.c
 │   ├── ds_heap.c  ds_time.c
-├── generic/                       # 扩展对象的唯一实现（事件、条件变量、工作队列等，待实现）
+├── generic/                       # 扩展对象的唯一实现（只依赖内核 API，各 OS 后端通用）
+│   ├── ds_event.c  ds_condvar.c  ds_work.c  ds_fifo.c  ds_mem_slab.c
+│   └── README.md                  # 对象一览与实现约定
 ├── tests/                         # 内核 API 一致性测试（待实现）
 ├── CMakeLists.txt                 # 组件注册
 └── Kconfig                        # 线程登记表大小
@@ -56,6 +58,14 @@ os/
 - **软定时器之外的限制**：FreeRTOS 没有运行期改线程名的接口，`ds_thread_name_set()` 返回 `-ENOTSUP`；
   `ds_irq_connect()` 暂不支持直接连接裸中断源。
 
+## 扩展对象（generic）
+
+`generic/` 下的扩展对象只实现一次：只调用内核 API Core 原语，不调用任何 OS 的专有接口，
+各 OS 后端自动获得。每个对象由 `Kconfig` 开关控制（默认 `n`）：事件位（`DS_OS_EVENT`）、
+条件变量（`DS_OS_CONDVAR`）、工作队列（`DS_OS_WORK`）、指针队列（`DS_OS_FIFO`）、
+内存块池（`DS_OS_MEM_SLAB`）；契约头在 `pubif/include/ds/ds_<对象>.h`，开关关闭时包含即报错。
+对象一览与实现约定见 [generic/README.md](generic/README.md)。
+
 ## 验证
 
 `source/sample/platform/adapter/os/` 下的**原子样例**（一个内核原语一个样例）在正点原子
@@ -73,10 +83,21 @@ DNESP32S3 开发板（COM8）上逐项验证，2026-11-28 全部通过：
 | `os/mem` | 堆：分配、清零分配、重分配、释放 | 5 项 PASS |
 | `os/irq` | 临界区：进入、嵌套、退出、上下文判定 | 7 项 PASS |
 
-过程中修复的两个后端问题记录在对应样例的 README「验证记录」里（节拍换算、`DS_NO_WAIT` 语义）。
+扩展对象样例（2026-12-01，同板）：
+
+| 样例 | 被测对象 | 检查项 |
+| --- | --- | --- |
+| `os/event` | 事件位：置位、清除、等待任意位与全部位、等待者槽位满 | 17 项 PASS |
+| `os/condvar` | 条件变量：持锁等待、超时、signal 与 broadcast | 10 项 PASS |
+| `os/work` | 工作队列：提交顺序、重复提交、处理函数内再次提交 | 10 项 PASS |
+| `os/fifo` | 指针队列：先进先出、阻塞等待生产者 | 11 项 PASS |
+| `os/mem_slab` | 内存块池：分配、归还、越界与重复释放校验、等待 | 20 项 PASS |
+
+过程中修复的问题记录在对应样例的 README「验证记录」里（节拍换算、`DS_NO_WAIT` 语义、
+fifo 样例的计时起点）。
 与 OS 无关的一致性测试（`os/tests`）随后续批次提供。
 
 ## 状态
 
-已实现：FreeRTOS 后端的全部内核 API 原语。
-待后续批次：`generic` 扩展对象、`tests` 一致性测试、`zephyr`/`rtthread`/`linux` 后端。
+已实现：FreeRTOS 后端的全部内核 API 原语；`generic` 扩展对象（事件、条件变量、工作队列、指针队列、内存块池）。
+待后续批次：`generic` 任务监控等对象、`tests` 一致性测试、`zephyr`/`rtthread`/`linux` 后端。

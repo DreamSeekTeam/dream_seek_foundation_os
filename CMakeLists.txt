@@ -22,6 +22,36 @@ target_sources(os PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_heap.c
     ${CMAKE_CURRENT_LIST_DIR}/freertos/ds_time.c
 )
+# 扩展对象按 Kconfig 开关参与编译（generic/：与 OS 无关的唯一实现，只调用内核 API）
+if(CONFIG_DS_OS_EVENT)
+    target_sources(os PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/generic/ds_event.c
+    )
+endif()
+
+if(CONFIG_DS_OS_CONDVAR)
+    target_sources(os PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/generic/ds_condvar.c
+    )
+endif()
+
+if(CONFIG_DS_OS_WORK)
+    target_sources(os PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/generic/ds_work.c
+    )
+endif()
+
+if(CONFIG_DS_OS_FIFO)
+    target_sources(os PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/generic/ds_fifo.c
+    )
+endif()
+
+if(CONFIG_DS_OS_MEM_SLAB)
+    target_sources(os PRIVATE
+        ${CMAKE_CURRENT_LIST_DIR}/generic/ds_mem_slab.c
+    )
+endif()
 # 公开头目录（后端注入头 <ds/ds_os_kernel.h>）
 target_include_directories(os PUBLIC
     ${CMAKE_CURRENT_LIST_DIR}/freertos/include

@@ -9,4 +9,46 @@ menu "DreamSeek os"
             经 ds_thread_start() 启动的线程登记表的条目数，即内核 API 可同时运行的线程上限；
             ds_current_thread() 依据登记表反查当前线程。登记表满时 ds_thread_start() 返回 -ENOMEM。
 
+    ###############################################################
+    # 扩展对象（os/generic，只依赖内核 API Core 原语）：决定对象是否参与编译
+    ###############################################################
+    config DS_OS_EVENT
+        bool "Event flags"
+        default n
+        help
+            事件对象开关：32 个事件位的置位、清除与等待，投递可在中断里进行。
+
+    config DS_OS_EVENT_WAITERS_MAX
+        int "Event waiter table size"
+        depends on DS_OS_EVENT
+        default 4
+        range 1 32
+        help
+            每个事件对象里等待者槽位的数量，即同时在同一个事件上阻塞等待的线程上限；
+            槽位全被占用时 ds_event_wait() 返回 -ENOMEM。
+
+    config DS_OS_CONDVAR
+        bool "Condition variable"
+        default n
+        help
+            条件变量开关：持锁等待条件成立，signal / broadcast 唤醒。
+
+    config DS_OS_WORK
+        bool "Work queue"
+        default n
+        help
+            工作队列开关：把工作项交给专用线程在任务上下文里执行，提交可在中断里进行。
+
+    config DS_OS_FIFO
+        bool "FIFO with pointer items"
+        default n
+        help
+            指针队列开关：零拷贝传递数据项指针，入队可在中断里进行。
+
+    config DS_OS_MEM_SLAB
+        bool "Memory slab"
+        default n
+        help
+            内存块池开关：从静态存储里分配固定大小的内存块，归还可在中断里进行。
+
 endmenu
