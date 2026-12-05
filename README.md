@@ -2,17 +2,19 @@
 
 ## 简介
 
-DreamSeek OS 适配层：实现契约层（`dream_seek_foundation_adapter`，`ds/ds_kernel.h`）定义的内核 API，
+DreamSeek 的 **DSKL 内核层 / os 部分**：实现 DSAL 契约（`ds/ds_kernel.h`）定义的内核 API，
 让上层在 Zephyr、FreeRTOS、RT-Thread、Linux 等不同 OS 上使用同一套接口。
 
-属于 DreamSeekTeam 嵌入式平台的 **foundation（os）层**（平台层，由平台研发维护）。
+属于 DreamSeekTeam 嵌入式平台的 **DSKL 层**（平台层，由平台研发维护）。
 当前已实现后端：**FreeRTOS**。
+
+设计文档：`doc/architecture/design/dream-seek-dsal-dskl.md`。
 
 ## 在代码树中的位置
 
 | 检出路径 | 说明 |
 | --- | --- |
-| `source/platform/adapter/os` | 与 `pubif/`（契约层）、`chip/`（芯片适配层）并列 |
+| `source/platform/dskl/os` | 与 `dsal/`（抽象层）、`dskl/chip/`（芯片适配）并列 |
 
 由 registry 仓 [dream_seek_tool_repo](https://github.com/DreamSeekTeam/dream_seek_tool_repo) 的 manifest 检出，执行 `dreamseek init` 后出现在该位置。
 
@@ -42,7 +44,7 @@ os/
 
 ## FreeRTOS 后端要点
 
-依赖规则：只依赖 pubif 契约与 FreeRTOS 内核 API，不认识任何芯片。
+依赖规则：只依赖 DSAL 契约与 FreeRTOS 内核 API，不认识任何芯片。
 
 - **静态创建**：对象一律经 `DS_*_DEFINE` 静态定义，以 `*Static` 接口创建；
   要求 SDK 开启静态分配与定时器服务（已写成编译期断言）。
@@ -63,12 +65,12 @@ os/
 `generic/` 下的扩展对象只实现一次：只调用内核 API Core 原语，不调用任何 OS 的专有接口，
 各 OS 后端自动获得。每个对象由 `Kconfig` 开关控制（默认 `n`）：事件位（`DS_OS_EVENT`）、
 条件变量（`DS_OS_CONDVAR`）、工作队列（`DS_OS_WORK`）、指针队列（`DS_OS_FIFO`）、
-内存块池（`DS_OS_MEM_SLAB`）；契约头在 `pubif/include/ds/ds_<对象>.h`，开关关闭时包含即报错。
+内存块池（`DS_OS_MEM_SLAB`）；契约头在 `dsal/include/ds/ds_<对象>.h`，开关关闭时包含即报错。
 对象一览与实现约定见 [generic/README.md](generic/README.md)。
 
 ## 验证
 
-`source/sample/platform/adapter/os/` 下的**原子样例**（一个内核原语一个样例）在正点原子
+`source/sample/platform/dskl/os/` 下的**原子样例**（一个内核原语一个样例）在正点原子
 DNESP32S3 开发板（COM8）上逐项验证，2026-11-28 全部通过：
 
 | 样例 | 被测对象 | 检查项 |

@@ -18,7 +18,7 @@
   所以槽位重新占用前先清掉残留令牌，等待过程允许被虚假唤醒后继续等待。
 - **条件变量**用一个计数信号量传递令牌、一个内部互斥锁保护等待者计数，signal 与超时撤回都在内部锁里做，
   不会丢唤醒。
-- 对应样例：`source/sample/platform/adapter/os/{event,condvar,work,fifo,mem_slab}`，
+- 对应样例：`source/sample/platform/dskl/os/{event,condvar,work,fifo,mem_slab}`，
   2026-12-01 在正点原子 DNESP32S3 上逐项验证通过（结论见各样例 README 的「验证记录」）。
 
 > 任务监控等对象随后续批次补充。

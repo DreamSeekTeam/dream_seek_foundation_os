@@ -1,5 +1,5 @@
-# dream_seek_foundation_os（os）Kconfig
-menu "DreamSeek os"
+# dream_seek_foundation_os（DSKL 的 OS 后端）Kconfig
+menu "DreamSeek dskl: os"
 
     config DS_OS_THREAD_REGISTRY_SIZE
         int "Thread registry size"
