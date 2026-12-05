@@ -11,12 +11,37 @@
  *     FreeRTOS 的任务句柄无法反查契约的线程对象，因此用一张登记表记录经 ds_thread_start()
  *     启动的线程，供 ds_current_thread() 查找。
  */
+#include <stdbool.h>
 #include <stddef.h>
 
 #include <ds/ds_kernel.h>
 
 /* 线程登记表：登记经 ds_thread_start() 启动的线程 */
 static struct ds_thread *s_thread_registry[CONFIG_DS_OS_THREAD_REGISTRY_SIZE];
+
+/* 蹦床里会用到, 先声明 */
+static void ds_os_thread_unregister(struct ds_thread *thread);
+
+/**
+ * @brief 线程蹦床
+ * @details
+ *     FreeRTOS 的任务函数不允许返回（返回即触发 "should not return" 断言并 abort）,
+ *     而契约允许线程入口返回。这里用一层蹦床接住返回: 入口返回后把线程从登记表摘掉,
+ *     再自删任务。
+ * @param [in] arg 线程对象
+ */
+static void ds_os_thread_trampoline(void *arg)
+{
+    struct ds_thread *thread = (struct ds_thread *)arg;
+
+    if ((thread != NULL) && (thread->entry != NULL)) {
+        thread->entry(thread->arg);
+    }
+    if (thread != NULL) {
+        ds_os_thread_unregister(thread);
+    }
+    vTaskDelete(NULL);
+}
 
 
 /**
@@ -79,9 +104,14 @@ int ds_thread_start(struct ds_thread *thread)
 {
     configSTACK_DEPTH_TYPE depth;
     UBaseType_t prio;
+    bool create_ok = false;
 
     if (thread == NULL || thread->handle != NULL || thread->stack == NULL ||
         thread->entry == NULL) {
+        return -EINVAL;
+    }
+    /* cpu 为 -1 表示不绑核; 其余必须落在有效核号范围内 */
+    if ((thread->cpu < -1) || (thread->cpu >= (int)portNUM_PROCESSORS)) {
         return -EINVAL;
     }
     if (ds_os_thread_register(thread) != 0) {
@@ -95,8 +125,16 @@ int ds_thread_start(struct ds_thread *thread)
     /* 先写入句柄再创建：新线程优先级更高时会在创建过程中立即抢占运行，
      * 线程内经 ds_current_thread() 反查要求句柄已经就绪 */
     thread->handle = (TaskHandle_t)&thread->tcb;
-    if (xTaskCreateStatic(thread->entry, thread->name, depth, thread->arg, prio, thread->stack,
-                          &thread->tcb) == NULL) {
+    if (thread->cpu >= 0) {
+        /* 绑核创建: 任务只在指定核上运行 */
+        create_ok = xTaskCreateStaticPinnedToCore(ds_os_thread_trampoline, thread->name, depth,
+                                                  thread, prio, thread->stack, &thread->tcb,
+                                                  (BaseType_t)thread->cpu) != NULL;
+    } else {
+        create_ok = xTaskCreateStatic(ds_os_thread_trampoline, thread->name, depth, thread, prio,
+                                      thread->stack, &thread->tcb) != NULL;
+    }
+    if (!create_ok) {
         thread->handle = NULL;
         ds_os_thread_unregister(thread);
         return -ENOMEM;
@@ -159,4 +197,26 @@ struct ds_thread *ds_current_thread(void)
     }
     ds_irq_unlock(key);
     return found;
+}
+
+/**
+ * @brief 当前 CPU 的核号
+ * @details
+ *     直接取内核的核号（xPortGetCoreID）。
+ * @return [int] 核号
+ */
+int ds_current_cpu(void)
+{
+    return (int)xPortGetCoreID();
+}
+
+/**
+ * @brief CPU 核数
+ * @details
+ *     取内核配置的核数（portNUM_PROCESSORS）。
+ * @return [int] 核数
+ */
+int ds_cpu_count(void)
+{
+    return (int)portNUM_PROCESSORS;
 }

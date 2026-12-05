@@ -65,6 +65,7 @@ struct ds_thread {
     UBaseType_t prio; /* FreeRTOS 原生优先级 */
     TaskHandle_t handle; /* 原生任务句柄，未启动时为 NULL */
     const char *name; /* 线程名 */
+    int cpu; /* 绑定的核号；-1 表示不绑核（由调度器决定） */
 };
 
 /* 信号量句柄 */
@@ -149,6 +150,21 @@ static inline TickType_t ds_os_ticks(ds_timeout_t ms)
         .prio = DS_OS_PRIO_MAP(thread_prio),                                           \
         .handle = NULL,                                                                \
         .name = (thread_name),                                                         \
+        .cpu = -1,                                                                     \
+    }
+
+/* 静态定义线程并绑定到指定核（cpu 为核号，0 起；越界时后端按 -EINVAL 拒绝启动） */
+#define DS_THREAD_DEFINE_ON(obj_name, stack_name, thread_name, entry_fn, arg_ptr,      \
+                            thread_prio, cpu_id)                                       \
+    static struct ds_thread obj_name = {                                               \
+        .stack = (stack_name),                                                         \
+        .words = (uint32_t)(sizeof(stack_name) / sizeof((stack_name)[0])),             \
+        .entry = (entry_fn),                                                           \
+        .arg = (arg_ptr),                                                              \
+        .prio = DS_OS_PRIO_MAP(thread_prio),                                           \
+        .handle = NULL,                                                                \
+        .name = (thread_name),                                                         \
+        .cpu = (cpu_id),                                                               \
     }
 
 /* 静态定义信号量，随后经 ds_sem_init() 初始化 */
