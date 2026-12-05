@@ -18,7 +18,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <ds/ds_mem_slab.h>
+#include <ds_mem_slab.h>
 
 /* 存储区里每块占用的字节数（块头加向上取整的块大小） */
 static size_t ds_mem_slab_stride(const struct ds_mem_slab *slab)

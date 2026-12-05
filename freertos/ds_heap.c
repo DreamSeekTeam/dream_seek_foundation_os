@@ -12,7 +12,7 @@
  */
 #include <stdlib.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /**
  * @brief 分配内存

@@ -12,7 +12,7 @@
  */
 #include <stddef.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /**
  * @brief 初始化消息队列

@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /* 线程登记表：登记经 ds_thread_start() 启动的线程 */
 static struct ds_thread *s_thread_registry[CONFIG_DS_OS_THREAD_REGISTRY_SIZE];

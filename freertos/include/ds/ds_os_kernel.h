@@ -24,7 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /* FreeRTOS 内核头用**无前缀的标准形式**（FreeRTOS 官方布局）:
  * 标准 FreeRTOS 的头文件直接在移植的 include 目录下, 本就如此引用;

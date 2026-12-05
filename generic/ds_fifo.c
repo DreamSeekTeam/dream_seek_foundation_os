@@ -15,7 +15,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include <ds/ds_fifo.h>
+#include <ds_fifo.h>
 
 int ds_fifo_init(struct ds_fifo *fifo)
 {

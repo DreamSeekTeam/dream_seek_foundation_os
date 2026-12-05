@@ -14,7 +14,7 @@
  */
 #include <stddef.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /**
  * @brief 定时器跳板

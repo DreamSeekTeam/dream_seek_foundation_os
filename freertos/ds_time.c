@@ -10,7 +10,7 @@
  *     毫秒时间由 FreeRTOS 的节拍计数换算（标准 API, 跨芯片通用）。
  *     CPU 循环计数 ds_cycle_get() 与芯片相关, 由 chip 层实现, 不在本文件。
  */
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /**
  * @brief 取系统启动以来的毫秒数

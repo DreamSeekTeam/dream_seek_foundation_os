@@ -19,7 +19,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <ds/ds_event.h>
+#include <ds_event.h>
 
 /* 等待者槽位表的大小 */
 #define DS_EVENT_WAITER_COUNT (sizeof(((struct ds_event *)0)->waiters) / sizeof(((struct ds_event *)0)->waiters[0]))

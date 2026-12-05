@@ -18,7 +18,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <ds/ds_condvar.h>
+#include <ds_condvar.h>
 
 int ds_condvar_init(struct ds_condvar *condvar)
 {

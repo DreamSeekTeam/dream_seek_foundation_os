@@ -12,7 +12,7 @@
  */
 #include <stddef.h>
 
-#include <ds/ds_kernel.h>
+#include <ds_kernel.h>
 
 /* 计数信号量的最大计数值 */
 #define DS_OS_SEM_COUNT_MAX 0xFFFFu

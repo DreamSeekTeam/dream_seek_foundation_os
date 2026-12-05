@@ -16,7 +16,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include <ds/ds_work.h>
+#include <ds_work.h>
 
 void ds_work_queue_thread(void *arg)
 {
